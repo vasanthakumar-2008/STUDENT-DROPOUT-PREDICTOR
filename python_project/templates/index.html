@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<title>Student Dropout Prediction | AI Analysis</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+/* ---------- SAME STYLE (UNCHANGED) ---------- */
+
+body{
+font-family:'Inter',sans-serif;
+margin:0;
+padding:0;
+min-height:100vh;
+background:linear-gradient(-45deg,#0f0c29,#302b63,#24243e,#0f0c29);
+background-size:400% 400%;
+animation:gradientBG 20s ease infinite;
+color:#e0e0e0;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+@keyframes gradientBG{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+.card{
+background:rgba(255,255,255,0.05);
+backdrop-filter:blur(12px);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:20px;
+padding:45px;
+width:100%;
+max-width:500px;
+box-shadow:0 8px 32px rgba(0,0,0,0.37);
+}
+
+h1{
+text-align:center;
+font-weight:700;
+background:linear-gradient(to right,#00d2ff,#3a7bd5);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.subtitle{
+text-align:center;
+color:#aaa;
+margin-bottom:30px;
+}
+
+.form-group{
+margin-bottom:20px;
+}
+
+label{
+display:block;
+margin-bottom:8px;
+font-size:12px;
+color:#ccc;
+}
+
+input,select{
+width:100%;
+padding:12px;
+border-radius:8px;
+border:none;
+background:#1a1a1a;
+color:white;
+}
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:8px;
+background:linear-gradient(135deg,#00d2ff,#3a7bd5);
+color:white;
+font-weight:bold;
+cursor:pointer;
+margin-top:10px;
+}
+
+.result{
+margin-top:30px;
+padding:20px;
+background:#111;
+border-radius:12px;
+text-align:center;
+display:none;
+}
+
+.success{border-left:5px solid #00d2ff;}
+.danger{border-left:5px solid #ff4b4b;}
+.warning{border-left:5px solid #ffc107;}
+
+canvas{
+margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>Student Analysis</h1>
+<p class="subtitle">AI-Powered Dropout Prediction</p>
+
+<form id="predictForm">
+
+<div class="form-group">
+<label>1st Sem Grade</label>
+<input type="number" id="sem1_grade" value="12">
+</div>
+
+<div class="form-group">
+<label>2nd Sem Grade</label>
+<input type="number" id="sem2_grade" value="13">
+</div>
+
+<div class="form-group">
+<label>Tuition Fees</label>
+<select id="tuition">
+<option value="1">Up to Date</option>
+<option value="0">Not Up to Date</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Scholarship</label>
+<select id="scholarship">
+<option value="0">No</option>
+<option value="1">Yes</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Age</label>
+<input type="number" id="age" value="18">
+</div>
+
+<div class="form-group">
+<label>Gender</label>
+<select id="gender">
+<option value="1">Male</option>
+<option value="0">Female</option>
+</select>
+</div>
+
+<button type="submit" id="predictBtn">Analyze Student</button>
+
+</form>
+
+<div id="resultDiv" class="result">
+
+<h2 id="predictionText"></h2>
+
+<p id="confidenceText"></p>
+
+<p id="probabilityText"></p>
+
+<!-- PIE CHART -->
+<canvas id="resultChart"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+const form=document.getElementById("predictForm")
+const resultDiv=document.getElementById("resultDiv")
+
+let chart=null
+
+form.addEventListener("submit",async function(e){
+
+e.preventDefault()
+
+let features=new Array(34).fill(0)
+
+features[15]=parseInt(document.getElementById("tuition").value)
+features[16]=parseInt(document.getElementById("gender").value)
+features[17]=parseInt(document.getElementById("scholarship").value)
+features[18]=parseInt(document.getElementById("age").value)
+features[25]=parseFloat(document.getElementById("sem1_grade").value)
+features[32]=parseFloat(document.getElementById("sem2_grade").value)
+
+const response=await fetch("/predict",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({features:features})
+
+})
+
+const data=await response.json()
+
+if(response.ok){
+
+let pred=data.prediction
+let conf=(data.confidence*100).toFixed(1)
+
+let dropout=(data.probabilities["Dropout"]*100).toFixed(1)
+let graduate=(data.probabilities["Graduate"]*100).toFixed(1)
+
+document.getElementById("predictionText").innerHTML=pred
+document.getElementById("confidenceText").innerHTML="Model Confidence: "+conf+"%"
+document.getElementById("probabilityText").innerHTML=
+"Dropout Chance: "+dropout+"% | Graduate Chance: "+graduate+"%"
+
+resultDiv.style.display="block"
+
+const ctx=document.getElementById("resultChart").getContext("2d")
+
+if(chart){chart.destroy()}
+
+chart=new Chart(ctx,{
+type:"pie",
+data:{
+labels:["Dropout","Graduate"],
+datasets:[{
+data:[dropout,graduate],
+backgroundColor:["#ff4b4b","#00d2ff"]
+}]
+},
+options:{
+responsive:true,
+plugins:{
+legend:{
+labels:{color:"white"}
+}
+}
+}
+})
+
+}
+
+})
+
+</script>
+
+</body>
+</html>
